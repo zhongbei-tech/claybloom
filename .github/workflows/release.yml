@@ -21,6 +21,12 @@ jobs:
     runs-on: self-hosted
     timeout-minutes: 150
     steps:
+    - name: Check macOS build host
+      run: |
+        test "$RUNNER_OS" = macOS
+        for bin in /usr/local/bin /opt/homebrew/bin /opt/homebrew/opt/ruby/bin; do
+          if [[ -d "$bin" ]]; then echo "$bin" >> "$GITHUB_PATH"; fi
+        done
     - uses: actions/checkout@v4
       with:
         persist-credentials: false
@@ -52,31 +58,37 @@ jobs:
         fi
     - name: Restore Cocos Creator
       id: cocos-cache
-      uses: actions/cache@v4
+      uses: actions/cache/restore@v4
       with:
-        path: ~/cocos-creator
+        path: ${{ runner.temp }}/cocos-creator
         key: cocos-creator-${{ env.COCOS_VERSION }}-mac
     - name: Download Cocos Creator
       if: steps.cocos-cache.outputs.cache-hit != 'true'
       run: |
         set -euo pipefail
-        mkdir -p "$HOME/cocos-creator"
+        mkdir -p "$RUNNER_TEMP/cocos-creator"
+        editor="/Applications/Cocos/Creator/$COCOS_VERSION/CocosCreator.app"
+        if [[ -x "$editor/Contents/MacOS/CocosCreator" ]]; then
+          echo "LOCAL_EDITOR=true" >> "$GITHUB_ENV"
+          ditto "$editor" "$RUNNER_TEMP/cocos-creator/CocosCreator.app"
+          exit 0
+        fi
         URL="https://download.cocos.com/CocosCreator/v${COCOS_VERSION}/${COCOS_ZIP}"
         for attempt in 1 2 3 4 5; do
-          curl -L --fail -C - -o /tmp/cocos.zip "$URL" || true
-          if unzip -tq /tmp/cocos.zip >/dev/null 2>&1; then
+          curl -L --fail -C - -o "$RUNNER_TEMP/cocos.zip" "$URL" || true
+          if unzip -tq "$RUNNER_TEMP/cocos.zip" >/dev/null 2>&1; then
             echo "Cocos Creator archive verified"
             break
           fi
           echo "::warning::Cocos Creator download attempt $attempt was incomplete"
           sleep 15
         done
-        unzip -tq /tmp/cocos.zip
-        unzip -q /tmp/cocos.zip -d "$HOME/cocos-creator"
+        unzip -tq "$RUNNER_TEMP/cocos.zip"
+        unzip -q "$RUNNER_TEMP/cocos.zip" -d "$RUNNER_TEMP/cocos-creator"
     - name: Register Cocos Creator
       run: |
         set -euo pipefail
-        COCOS="$HOME/cocos-creator/CocosCreator.app/Contents/MacOS/CocosCreator"
+        COCOS="$RUNNER_TEMP/cocos-creator/CocosCreator.app/Contents/MacOS/CocosCreator"
         test -x "$COCOS"
         echo "COCOS=$COCOS" >> "$GITHUB_ENV"
     - name: Prepare native tools
@@ -108,7 +120,7 @@ jobs:
         STAGE: sim
     - name: Remove temporary configuration and signed packages
       run: |-
-        rm -f "$RUNNER_TEMP/"*-upload.jks "$RUNNER_TEMP/distribution.p12" "$HOME/.appstoreconnect/private_keys/"AuthKey_*.p8
+        rm -f "$RUNNER_TEMP/"*-upload.jks "$RUNNER_TEMP/distribution.p12"
         security delete-keychain "$RUNNER_TEMP/mobile-signing.keychain-db" 2>/dev/null || true
         rm -rf "$RUNNER_TEMP/asc" "$GITHUB_WORKSPACE/firebase" "$GITHUB_WORKSPACE/dist" "$GITHUB_WORKSPACE/export"
         git restore --worktree -- .
