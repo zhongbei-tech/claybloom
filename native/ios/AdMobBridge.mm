@@ -1,5 +1,4 @@
 // iOS AdMob Bridge for Cocos Creator 3.8.6 (GoogleMobileAds SDK)
-// Production App ID (Info.plist GADApplicationIdentifier): ca-app-pub-2271052258925299~2730293357
 
 #import <Foundation/Foundation.h>
 #import <UIKit/UIKit.h>
@@ -11,14 +10,9 @@
 #include "cocos/application/ApplicationManager.h"
 #include <string>
 
-#ifdef DEBUG
-static NSString *const kIosRewardedUnitId = @"ca-app-pub-3940256099942544/1712485313";
-#else
-static NSString *const kIosRewardedUnitId = @"ca-app-pub-2271052258925299/6941001105";
-#endif
-static NSString *const kIosInterstitialUnitId = @"ca-app-pub-2271052258925299/6941001105";
-static NSString *const kIosBannerUnitId = @"ca-app-pub-2271052258925299/6941001105";
-static const NSTimeInterval kInterstitialCooldownSec = 60.0;
+static NSString *rewardedUnitId(void) {
+    return [NSBundle.mainBundle objectForInfoDictionaryKey:@"NorthendReward"];
+}
 
 @interface AdMobBridge : NSObject <GADFullScreenContentDelegate>
 + (instancetype)shared;
@@ -26,8 +20,6 @@ static const NSTimeInterval kInterstitialCooldownSec = 60.0;
 + (void)showRewardedAd:(NSString *)placement;
 + (void)logAnalyticsEvent:(NSString *)eventName paramsJson:(NSString *)paramsJson;
 + (void)showRewardedAd:(NSString *)placement callback:(NSString *)cbName;
-+ (void)showInterstitialAd:(NSString *)placement;
-+ (void)setBannerVisible:(NSString *)visibleFlag;
 + (void)showPrivacyOptions;
 + (BOOL)isPrivacyOptionsRequired;
 + (void)requestReview:(NSString *)unused;
@@ -38,10 +30,6 @@ static const NSTimeInterval kInterstitialCooldownSec = 60.0;
 @implementation AdMobBridge {
     GADRewardedAd *_rewardedAd;
     BOOL _rewardedLoading;
-    GADInterstitialAd *_interstitialAd;
-    BOOL _interstitialLoading;
-    NSTimeInterval _lastInterstitialTime;
-    GADBannerView *_bannerView;
     NSString *_pendingRewardCb;
     BOOL _rewardEarned;
     BOOL _consentFlowStarted;
@@ -148,7 +136,7 @@ static const NSTimeInterval kInterstitialCooldownSec = 60.0;
 
     if (!s->_rewardedAd && !s->_rewardedLoading) {
         s->_rewardedLoading = YES;
-        [GADRewardedAd loadWithAdUnitID:kIosRewardedUnitId
+        [GADRewardedAd loadWithAdUnitID:rewardedUnitId()
                                 request:[GADRequest request]
                       completionHandler:^(GADRewardedAd *ad, NSError *error) {
             s->_rewardedLoading = NO;
@@ -171,8 +159,6 @@ static const NSTimeInterval kInterstitialCooldownSec = 60.0;
                 AdMobBridge *s = [self shared];
                 if (!UMPConsentInformation.sharedInstance.canRequestAds) {
                     s->_rewardedAd = nil;
-                    s->_interstitialAd = nil;
-                    s->_bannerView.hidden = YES;
                 } else {
                     [self preloadAds];
                 }
@@ -218,7 +204,7 @@ static const NSTimeInterval kInterstitialCooldownSec = 60.0;
             return;
         }
         // On-demand load fallback when preload isn't cached yet
-        [GADRewardedAd loadWithAdUnitID:kIosRewardedUnitId
+        [GADRewardedAd loadWithAdUnitID:rewardedUnitId()
                                 request:[GADRequest request]
                       completionHandler:^(GADRewardedAd *ad, NSError *error) {
             if (error || !ad) {
@@ -241,27 +227,6 @@ static const NSTimeInterval kInterstitialCooldownSec = 60.0;
     });
 }
 
-+ (void)showInterstitialAd:(NSString *)placement {
-    dispatch_async(dispatch_get_main_queue(), ^{
-        AdMobBridge *s = [self shared];
-        if (!UMPConsentInformation.sharedInstance.canRequestAds) return;
-        NSTimeInterval now = CACurrentMediaTime();
-        if (now - s->_lastInterstitialTime < kInterstitialCooldownSec) {
-            return;
-        }
-        if (s->_interstitialAd) {
-            GADInterstitialAd *ad = s->_interstitialAd;
-            s->_interstitialAd = nil;
-            s->_lastInterstitialTime = now;
-            [ad presentFromRootViewController:[self rootVC]];
-        } else {
-            [self preloadAds];
-        }
-    });
-}
-
-#pragma mark - GADFullScreenContentDelegate
-
 - (void)adDidDismissFullScreenContent:(id<GADFullScreenPresentingAd>)ad {
     if (_pendingRewardCb) {
         NSString *cb = _pendingRewardCb;
@@ -281,28 +246,6 @@ static const NSTimeInterval kInterstitialCooldownSec = 60.0;
         [AdMobBridge evalJsCallback:cb ok:NO];
     }
     [AdMobBridge preloadAds];
-}
-
-+ (void)setBannerVisible:(NSString *)visibleFlag {
-    BOOL show = [visibleFlag isEqualToString:@"1"];
-    if (show && !UMPConsentInformation.sharedInstance.canRequestAds) return;
-    dispatch_async(dispatch_get_main_queue(), ^{
-        AdMobBridge *s = [self shared];
-        if (!s->_bannerView && show) {
-            UIViewController *vc = [self rootVC];
-            s->_bannerView = [[GADBannerView alloc] initWithAdSize:GADAdSizeBanner];
-            s->_bannerView.adUnitID = kIosBannerUnitId;
-            s->_bannerView.rootViewController = vc;
-            s->_bannerView.translatesAutoresizingMaskIntoConstraints = NO;
-            [vc.view addSubview:s->_bannerView];
-            [NSLayoutConstraint activateConstraints:@[
-                [s->_bannerView.centerXAnchor constraintEqualToAnchor:vc.view.centerXAnchor],
-                [s->_bannerView.bottomAnchor constraintEqualToAnchor:vc.view.safeAreaLayoutGuide.bottomAnchor]
-            ]];
-            [s->_bannerView loadRequest:[GADRequest request]];
-        }
-        if (s->_bannerView) s->_bannerView.hidden = !show;
-    });
 }
 
 + (void)requestReview:(NSString *)unused {

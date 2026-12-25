@@ -13,6 +13,7 @@ export class AdService {
         RewardedAdService.init({
             iosAdUnitId: '',
             androidAdUnitId: '',
+            androidBridgeClass: 'com/claybloom/bridge/AdMobBridge',
             wxAdUnitId: '',
             ttAdUnitId: '',
             webMockGrantReward: true,

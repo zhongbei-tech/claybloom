@@ -1,3 +1,4 @@
+import { GameData } from './GameData';
 import {
     _decorator,
     BlockInputEvents,
@@ -430,6 +431,7 @@ export class GameApp extends Component {
     }
 
     start(): void {
+        GameData.start();
         dynamicAtlasManager.enabled = false;
         profiler.hideStats();
         initLocale();
@@ -688,6 +690,7 @@ export class GameApp extends Component {
     // ─── Level & State Management ─────────────────────────────────────────
 
     private startLevel(levelNum: number, initialBouquets = 0): void {
+        GameData.event('level_start', {level: levelNum});
         const cfg = getLevelConfig(levelNum);
         this.level = cfg.level;
         this.lastLevel = cfg.level;
@@ -1242,7 +1245,7 @@ export class GameApp extends Component {
         if (!this.privacyTitleLabel) return;
         this.privacyTitleLabel.string = t('privacyTitle');
         this.privacyBodyLabel.string = t('privacyBody');
-        this.privacyGotItLabel.string = t('gotIt');
+        this.privacyGotItLabel.string = t(GameData.available ? 'dataOptions' : 'gotIt');
     }
 
     private openLevelSelect(): void {
@@ -1901,10 +1904,10 @@ export class GameApp extends Component {
             286,
             90,
             'textures/ui/btn_mint',
-            t('gotIt'),
+            t(GameData.available ? 'dataOptions' : 'gotIt'),
             '',
             () => {
-                this.privacyLayer.active = false;
+                if (!GameData.manage()) this.privacyLayer.active = false;
             },
         );
         this.privacyGotItLabel = okBtn.getComponentInChildren(Label)!;

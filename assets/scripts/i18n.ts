@@ -28,7 +28,8 @@ const MESSAGES: Record<Locale, Record<string, string>> = {
         langName: '语言：简体中文',
         privacyTitle: '隐私政策',
         privacyBody:
-            'ClayBloom 尊重并保护您的隐私。\n\n• 本应用无需注册账号，不收集您的姓名、手机号或通讯录等个人身份信息。\n• 游戏进度与偏好设置仅保存在您的设备本地。\n• 本应用包含激励视频广告（由您主动点击观看以获取游戏内清格帮助），不含任何内购或订阅。\n• 如有隐私相关问题，请通过应用商店开发者联系方式与我们联系。',
+            '无需注册，存档保存在设备上。\n\n您可自愿观看 AdMob 激励视频获取帮助。广告服务可能处理设备标识、IP 地址、互动与诊断信息。\n\n如有数据选项，您可分别授权 Firebase 使用游戏事件和设备信息改进体验，或收集崩溃报告排查故障。默认关闭，可随时更改。\n\n联系 hello@zhongbei.tech',
+        dataOptions: '数据选项',
         gotIt: '我知道了',
         hud: '第 {level} 关  ·  花束 {bouquets}/{target}  ·  花瓣 {petals}',
         homeProgress: '第 {level} 关  ·  {theme}',
@@ -71,7 +72,8 @@ const MESSAGES: Record<Locale, Record<string, string>> = {
         langName: 'Language: English',
         privacyTitle: 'Privacy Policy',
         privacyBody:
-            'ClayBloom respects and protects your privacy.\n\n• No account registration is required, and we do not collect personal identity data.\n• Your level progress and preferences are stored locally on your device.\n• Optional rewarded video ads are shown only when you choose to watch them for in-game help. There are no in-app purchases or subscriptions.\n• For any privacy questions, please reach out via the store developer contact.',
+            'No account needed. Saves stay on this device.\n\nOptional AdMob videos provide help. Ads may use device IDs, IP address, interactions and diagnostics.\n\nWhere available, Data choices lets you separately allow Firebase usage events and device info to improve play, or crash reports to fix errors. Both are off by default. Change anytime.\n\nContact hello@zhongbei.tech',
+        dataOptions: 'Data choices',
         gotIt: 'Got It',
         hud: 'Lv.{level}  ·  {bouquets}/{target}  ·  ✿ {petals}',
         homeProgress: 'Level {level}  ·  {theme}',
@@ -114,7 +116,8 @@ const MESSAGES: Record<Locale, Record<string, string>> = {
         langName: '言語：日本語',
         privacyTitle: 'プライバシーポリシー',
         privacyBody:
-            'ClayBloom はお客様のプライバシーを尊重します。\n\n• アカウント登録は不要で、個人を特定できる情報は収集しません。\n• 進行状況や設定は端末内にのみ保存されます。\n• リワード広告はお客様が選択した場合のみ表示されます。アプリ内課金はありません。\n• お問い合わせはストアの開発者連絡先までご連絡ください。',
+            '登録は不要です。セーブデータは端末に保存されます。\n\n任意の AdMob 動画でヒントなどを得られます。広告には端末 ID、IP アドレス、操作や診断情報が使われる場合があります。\n\nデータ設定がある場合は、Firebase による改善用の利用統計と端末情報、障害調査用のクラッシュ報告を個別に許可できます。初期設定はオフで、いつでも変更できます。\n\n連絡先 hello@zhongbei.tech',
+        dataOptions: 'データ設定',
         gotIt: '了解',
         hud: 'Lv.{level}  ·  花束 {bouquets}/{target}  ·  花びら {petals}',
         homeProgress: 'ステージ {level}  ·  {theme}',
@@ -157,7 +160,8 @@ const MESSAGES: Record<Locale, Record<string, string>> = {
         langName: '언어: 한국어',
         privacyTitle: '개인정보 처리방침',
         privacyBody:
-            'ClayBloom은 사용자의 개인정보를 소중히 보호합니다.\n\n• 회원가입이 필요 없으며 개인 식별 정보를 수집하지 않습니다.\n• 게임 진행도와 설정은 기기 내부에만 저장됩니다.\n• 보상형 광고는 사용자가 직접 선택할 때만 표시되며 인앱 결제는 없습니다.\n• 문의 사항은 스토어 개발자 연락처로 연락해 주세요.',
+            '가입이 필요 없으며 진행 상황은 기기에 저장됩니다.\n\n선택한 AdMob 보상형 광고로 도움을 받을 수 있습니다. 광고에 기기 ID, IP 주소, 상호작용 및 진단 정보가 사용될 수 있습니다.\n\n데이터 설정이 있는 경우 Firebase에 게임 개선용 사용 통계 및 기기 정보, 오류 해결용 비정상 종료 보고서를 각각 허용할 수 있습니다. 기본값은 꺼짐이며 언제든 변경할 수 있습니다.\n\n문의 hello@zhongbei.tech',
+        dataOptions: '데이터 설정',
         gotIt: '확인',
         hud: 'Lv.{level}  ·  꽃다발 {bouquets}/{target}  ·  꽃잎 {petals}',
         homeProgress: '레벨 {level}  ·  {theme}',

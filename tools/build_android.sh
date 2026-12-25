@@ -29,7 +29,10 @@ APP_ABI="${APP_ABI:-arm64-v8a}"
 APP_NAME="${APP_NAME:-claybloom}"
 DISPLAY_NAME="${DISPLAY_NAME:-ClayBloom}"
 PACKAGE_ID="${PACKAGE_ID:-tech.zhongbei.claybloom}"
-ADMOB_APP_ID="${ADMOB_APP_ID:-ca-app-pub-2271052258925299~3113436738}"
+LOCAL_ADS="$(python3 "$ROOT/tools/local_ads.py" android "$STAGE")"
+read -r NE_ADS_APP NE_ADS_REWARD <<< "$LOCAL_ADS"
+export NE_ADS_APP NE_ADS_REWARD
+ADMOB_APP_ID='${neAdsApp}'
 KEY_PASS="${KEY_PASS:-${KEYSTORE_PASS:-}}"
 
 eval "$(python3 "$ROOT/tools/set_versions.py" get)"
@@ -416,6 +419,8 @@ if ! grep -q 'com.google.android.gms.permission.AD_ID' "$MAIN_MANIFEST"; then
 	echo "manifest: AD_ID permission added"
 fi
 
+python3 "$ROOT/tools/prepare_ads.py" "$MAIN_MANIFEST"
+python3 "$ROOT/tools/telemetry/prepare.py" android "$PROJ_DIR" "$MAIN_MANIFEST"
 GRADLE="$PROJ_DIR/gradlew"
 if [[ ! -x "$GRADLE" ]]; then
 	GRADLE="gradle"

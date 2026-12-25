@@ -1,0 +1,1 @@
+Improved the connection for optional rewarded videos.

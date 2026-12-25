@@ -36,7 +36,10 @@ SIGNING_IDENTITY="${SIGNING_IDENTITY:-Apple Distribution: Zhenwei Ruan (2VA9TC6S
 ASC_KEY_PATH="${ASC_KEY_PATH:-}"
 ASC_KEY_ID="${ASC_KEY_ID:-}"
 ASC_ISSUER="${ASC_ISSUER:-}"
-ADMOB_APP_ID="${ADMOB_APP_ID:-ca-app-pub-2271052258925299~2730293357}"
+LOCAL_ADS="$(python3 "$ROOT/tools/local_ads.py" ios "$STAGE")"
+read -r NE_ADS_APP NE_ADS_REWARD <<< "$LOCAL_ADS"
+export NE_ADS_APP NE_ADS_REWARD
+ADMOB_APP_ID="ca-app-pub-3940256099942544~1458002511"
 PRIVACY="$ROOT/tools/ios/PrivacyInfo.xcprivacy"
 # Cocos 3.8.6 defaults to iOS 12.0; modern Xcode (26+) refuses anything
 # below 15.0.
@@ -236,8 +239,6 @@ cat > "$TEMPLATE_IOS/AdMobBridge.h" <<'H'
 + (NSString *)launchValue:(NSString *)key;
 + (void)preloadAds;
 + (void)showRewardedAd:(NSString *)placement callback:(NSString *)cbName;
-+ (void)showInterstitialAd:(NSString *)placement;
-+ (void)setBannerVisible:(NSString *)visibleFlag;
 + (void)showPrivacyOptions;
 + (BOOL)isPrivacyOptionsRequired;
 + (void)requestReview:(NSString *)unused;
@@ -358,6 +359,15 @@ target '$SCHEME' do
 end
 PODFILE
 fi
+python3 "$ROOT/tools/telemetry/prepare.py" ios "$PROJ_DIR"
+if ! ruby -rxcodeproj -e '' 2>/dev/null; then
+    export GEM_PATH="$(brew --prefix cocoapods)/libexec:$(gem env gempath)"
+fi
+for info in "$PROJ_DIR"/CMakeFiles/*-mobile.dir/Info.plist; do
+    plist_set "$info" GADApplicationIdentifier "$NE_ADS_APP"
+    plist_set "$info" NorthendReward "$NE_ADS_REWARD"
+done
+ruby "$ROOT/tools/telemetry/integrate.rb" "$PROJ_DIR"
 (cd "$PROJ_DIR" && pod install --repo-update)
 WORKSPACE="$(find -L "$PROJ_DIR" -maxdepth 1 -name '*.xcworkspace' -print -quit)"
 if [[ -z "$WORKSPACE" ]]; then
@@ -459,7 +469,8 @@ pb_set CFBundleDisplayName "$DISPLAY_NAME"
 pb_set CFBundleName "$DISPLAY_NAME"
 pb_set CFBundleShortVersionString "$VERSION"
 pb_set CFBundleVersion "$BUILD"
-pb_set GADApplicationIdentifier "$ADMOB_APP_ID"
+pb_set GADApplicationIdentifier "$NE_ADS_APP"
+pb_set NorthendReward "$NE_ADS_REWARD"
 apply_scene_manifest "$INFO_PLIST"
 # ATT purpose string: required whenever ATTrackingManager is invoked. Missing
 # it terminates the app at launch (TCC), which is what 2.0.0 shipped.
